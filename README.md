@@ -36,11 +36,10 @@ UPSTASH_REDIS_REST_TOKEN=""
 
 ### Music
 
-The music card shows what I'm currently (or was last) listening to. Last.fm scrobbles from Spotify (and most other players) and exposes the same data through a free API. Create a [Last.fm API account](https://www.last.fm/api/account/create) and add the following to `.env.EXAMPLE`:
+The music card shows what I'm currently (or was last) listening to. [ListenBrainz](https://listenbrainz.org) records plays from a linked Spotify account and exposes them through a free API that needs no key. Create a ListenBrainz account, connect Spotify under Settings > Connect services, and add your username to `.env.EXAMPLE`:
 
 ```
-LASTFM_API_KEY=""
-LASTFM_USERNAME=""
+LISTENBRAINZ_USERNAME=""
 ```
 
 ## Forking

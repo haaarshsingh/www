@@ -1,4 +1,5 @@
 ---
+
 ---
 
 <div class="aspect-square w-full">
@@ -58,7 +59,7 @@
           draggable="false"
           loading="lazy"
           decoding="async"
-          class="absolute top-2 -left-6 h-16 w-16 animate-spin [animation-duration:4s] transition-[left] duration-200 ease-out group-hover:-left-7"
+          class="absolute top-2 -left-6 h-16 w-16 animate-spin transition-[left] duration-200 ease-out [animation-duration:4s] group-hover:-left-7"
         />
         <img
           id="music-cover"
@@ -86,11 +87,7 @@
           class="mt-1 truncate text-base font-bold text-white"
         >
         </p>
-        <p
-          id="music-artist"
-          class="truncate text-sm text-neutral-300"
-        >
-        </p>
+        <p id="music-artist" class="truncate text-sm text-neutral-300"></p>
       </div>
     </div>
   </a>
@@ -107,49 +104,88 @@
   // Fire immediately. The album-art background is the LCP candidate; deferring
   // this fetch directly delays LCP, which hurts the perf score far more than
   // the (unscored) critical-request-chain warning helps.
-  fetch("/api/lastfm")
-    .then((res) => res.json())
-    .then((data) => {
-      const skeleton = document.getElementById("music-skeleton")!;
-      const track = document.getElementById("music-track")!;
-      const empty = document.getElementById("music-empty")!;
+  type Track = {
+    isPlaying?: boolean;
+    title?: string;
+    artist?: string;
+    albumArt?: string;
+    url?: string;
+  };
 
-      skeleton.classList.add("hidden");
+  // The last track that loaded is kept in this browser, so an outage of the
+  // music API shows that track as "Last played" instead of an empty card.
+  const CACHE_KEY = "music:last-track";
 
-      if (data.title) {
-        const bg = document.getElementById("music-bg")!;
-        const cover = document.getElementById("music-cover") as HTMLImageElement;
-        const coverWrapper = document.getElementById("music-cover-wrapper")!;
-        if (data.albumArt) {
-          bg.style.backgroundImage = `url(${data.albumArt})`;
-          cover.src = data.albumArt;
-          cover.alt = data.title
-            ? `Album art for ${data.title} by ${data.artist}`
-            : "";
-          coverWrapper.classList.remove("hidden");
-        } else {
-          // Without album art there is no ring to show, so fall back to a
-          // plain hairline border.
-          track.classList.add("border", "border-neutral-200", "dark:border-neutral-700");
-        }
+  const readCachedTrack = (): Track | null => {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      return cached ? { ...JSON.parse(cached), isPlaying: false } : null;
+    } catch {
+      return null;
+    }
+  };
 
-        document.getElementById("music-title")!.textContent = data.title;
-        document.getElementById("music-artist")!.textContent = data.artist;
-        (track as HTMLAnchorElement).href = data.url;
-        track.classList.remove("hidden");
-        track.classList.add("block");
+  const cacheTrack = (data: Track) => {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+    } catch {
+      // Storage can be unavailable (private windows, blocked site data).
+    }
+  };
 
-        if (data.isPlaying) {
-          document.getElementById("music-status")!.textContent = "Now playing";
-        }
+  const render = (data: Track | null) => {
+    const skeleton = document.getElementById("music-skeleton")!;
+    const track = document.getElementById("music-track")!;
+    const empty = document.getElementById("music-empty")!;
+
+    skeleton.classList.add("hidden");
+
+    if (data?.title) {
+      const bg = document.getElementById("music-bg")!;
+      const cover = document.getElementById("music-cover") as HTMLImageElement;
+      const coverWrapper = document.getElementById("music-cover-wrapper")!;
+      if (data.albumArt) {
+        bg.style.backgroundImage = `url(${data.albumArt})`;
+        cover.src = data.albumArt;
+        cover.alt = data.title
+          ? `Album art for ${data.title} by ${data.artist}`
+          : "";
+        coverWrapper.classList.remove("hidden");
       } else {
-        empty.classList.remove("hidden");
+        // Without album art there is no ring to show, so fall back to a
+        // plain hairline border.
+        track.classList.add(
+          "border",
+          "border-neutral-200",
+          "dark:border-neutral-700",
+        );
+      }
+
+      document.getElementById("music-title")!.textContent = data.title;
+      document.getElementById("music-artist")!.textContent = data.artist ?? "";
+      (track as HTMLAnchorElement).href = data.url ?? "#";
+      track.classList.remove("hidden");
+      track.classList.add("block");
+
+      if (data.isPlaying) {
+        document.getElementById("music-status")!.textContent = "Now playing";
+      }
+    } else {
+      empty.classList.remove("hidden");
+    }
+  };
+
+  fetch("/api/listenbrainz")
+    .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+    .then((data: Track) => {
+      if (data.title) {
+        cacheTrack(data);
+        render(data);
+      } else {
+        render(readCachedTrack());
       }
     })
-    .catch(() => {
-      document.getElementById("music-skeleton")!.classList.add("hidden");
-      document.getElementById("music-empty")!.classList.remove("hidden");
-    });
+    .catch(() => render(readCachedTrack()));
 </script>
 
 <style is:global>

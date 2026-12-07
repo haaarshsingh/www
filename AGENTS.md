@@ -23,10 +23,10 @@
 - Astro 5 static site with the Vercel adapter (`@astrojs/vercel`, `output: "static"`); canonical site is `https://www.harshsingh.me` (set via `site` in `astro.config.mjs`).
 - Tailwind CSS v4 wired through `@tailwindcss/vite` (not the Astro integration); global styles live in `src/global.css`.
 - Components live in `src/components/*.astro` (lowercase filenames: `header.astro`, `footer.astro`, `main.astro`, `music.astro`, `where.astro`, `layout.astro`).
-- Pages live in `src/pages/`; server endpoints under `src/pages/api/*.ts` (current routes: `last-visitor.ts`, `lastfm.ts`, `locate.ts`, plus the shortener routes).
+- Pages live in `src/pages/`; server endpoints under `src/pages/api/*.ts` (current routes: `last-visitor.ts`, `listenbrainz.ts`, `locate.ts`, plus the shortener routes).
 - Dark mode uses a `.dark` class on `<html>`, applied synchronously by an inline `is:inline` script in the head to avoid flash; CSS keys off `:global(.dark)` from scoped styles.
 - Astro `<style>` blocks are scoped by default — when defining `@keyframes` consumed by a scoped class, mark the block `is:global` so the animation name resolves.
-- Music section uses Last.fm (not Spotify — Spotify Web API now requires Premium for new apps); env vars: `LASTFM_API_KEY`, `LASTFM_USERNAME`.
+- Music section uses ListenBrainz with a linked Spotify account (Last.fm's API needs Pro since Dec 1, 2026; Spotify's Web API needs Premium for developer-mode apps); env var: `LISTENBRAINZ_USERNAME`. Album art comes from Spotify's keyless oEmbed endpoint.
 - Last-visitor / locate features use Upstash Redis (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`); API routes read env via `process.env` on Vercel and fall back to `import.meta.env` in local dev when `process.env` is empty.
 - Bento layout lives in `src/components/main.astro` as a 2-column masonry of numbered cards; cards open external links in new tabs (`target="_blank" rel="noreferrer"`). Media goes under `public/bento/` (mostly mp4s), and shared assets like `public/disc.webp` and `public/meme.gif` sit at the public root.
 - Project/showcase cards follow a consistent pattern: full-bleed media (mp4 or image) with an absolutely-positioned overlay containing the project title + a small diagonal-arrow SVG icon + a year/date label; the whole card links out (e.g. `dots.harshsingh.me`, `qursor.harshsingh.me`, `kmenu.dev`, `snip.tf`, `loomix.harshsingh.me`).
