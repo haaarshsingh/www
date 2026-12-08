@@ -8,7 +8,7 @@
 - For "now playing" / cover-art cards, render a blurred, dimmed album-art background using a `<div>` with `background-image` plus an overlay (~`bg-white/70` light, `bg-neutral-900/85` dark); avoid `<img>` + `object-cover` for the blurred backdrop.
 - When extracting accent colors from album art, desaturate/dim the result in dark mode so borders don't look neon against `.dark` backgrounds.
 - Verify builds with `npm run build` after non-trivial changes; expect zero errors from `astro check`.
-- When committing on this repo, branch off `master` into a `cursor/<topic>` branch, stage only related files, write a concise message, and push.
+- Commit straight to `master` (no `cursor/*` or other topic branches), stage only related files, write a concise message, and push; pushing `master` deploys to production on Vercel.
 - When swapping or reordering bento cards, preserve each card's original aspect ratio and dimensions; never silently resize a card as a side effect of moving another.
 - Scope edits narrowly: when asked to move/modify one specific block or column, do not touch unrelated blocks, columns, or files in the same change.
 - Structure the bento row-per-row, not as independent masonry columns: each row is `flex flex-col gap-3 sm:grid sm:grid-cols-2` holding two large-square slots. A slot is either a single `aspect-square` card or an `aspect-square` wrapper subdivided with inner grids (`grid-rows-2` / `grid-cols-2`, `gap-3`) whose cards have no aspect classes of their own — this keeps slot heights identical because the gap is inside the square. Independent columns drift because `aspect-[2/1]` halves stacked with a gap are taller than one square.
