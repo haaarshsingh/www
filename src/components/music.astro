@@ -133,47 +133,63 @@
     }
   };
 
+  // Without album art there is no ring to show, so the card falls back to a
+  // plain hairline border.
+  const BORDER_CLASSES = [
+    "border",
+    "border-neutral-200",
+    "dark:border-neutral-700",
+  ];
+
+  // Safe to call more than once: the cached track renders first, then the
+  // fresh one replaces it.
   const render = (data: Track | null) => {
     const skeleton = document.getElementById("music-skeleton")!;
-    const track = document.getElementById("music-track")!;
+    const track = document.getElementById("music-track") as HTMLAnchorElement;
     const empty = document.getElementById("music-empty")!;
 
     skeleton.classList.add("hidden");
 
-    if (data?.title) {
-      const bg = document.getElementById("music-bg")!;
-      const cover = document.getElementById("music-cover") as HTMLImageElement;
-      const coverWrapper = document.getElementById("music-cover-wrapper")!;
-      if (data.albumArt) {
-        bg.style.backgroundImage = `url(${data.albumArt})`;
-        cover.src = data.albumArt;
-        cover.alt = data.title
-          ? `Album art for ${data.title} by ${data.artist}`
-          : "";
-        coverWrapper.classList.remove("hidden");
-      } else {
-        // Without album art there is no ring to show, so fall back to a
-        // plain hairline border.
-        track.classList.add(
-          "border",
-          "border-neutral-200",
-          "dark:border-neutral-700",
-        );
-      }
-
-      document.getElementById("music-title")!.textContent = data.title;
-      document.getElementById("music-artist")!.textContent = data.artist ?? "";
-      (track as HTMLAnchorElement).href = data.url ?? "#";
-      track.classList.remove("hidden");
-      track.classList.add("block");
-
-      if (data.isPlaying) {
-        document.getElementById("music-status")!.textContent = "Now playing";
-      }
-    } else {
+    if (!data?.title) {
+      track.classList.add("hidden");
+      track.classList.remove("block");
       empty.classList.remove("hidden");
+      return;
     }
+
+    const bg = document.getElementById("music-bg")!;
+    const cover = document.getElementById("music-cover") as HTMLImageElement;
+    const coverWrapper = document.getElementById("music-cover-wrapper")!;
+    const hasArt = Boolean(data.albumArt);
+
+    if (data.albumArt) {
+      bg.style.backgroundImage = `url(${data.albumArt})`;
+      cover.src = data.albumArt;
+      cover.alt = `Album art for ${data.title} by ${data.artist ?? ""}`;
+    } else {
+      bg.style.backgroundImage = "";
+      cover.removeAttribute("src");
+      cover.alt = "";
+    }
+    coverWrapper.classList.toggle("hidden", !hasArt);
+    BORDER_CLASSES.forEach((name) => track.classList.toggle(name, !hasArt));
+
+    document.getElementById("music-title")!.textContent = data.title;
+    document.getElementById("music-artist")!.textContent = data.artist ?? "";
+    document.getElementById("music-status")!.textContent = data.isPlaying
+      ? "Now playing"
+      : "Last played";
+    track.href = data.url ?? "#";
+
+    empty.classList.add("hidden");
+    track.classList.remove("hidden");
+    track.classList.add("block");
   };
+
+  // Returning visitors see the last track straight away instead of a skeleton
+  // while the request is in flight.
+  const cached = readCachedTrack();
+  if (cached) render(cached);
 
   fetch("/api/listenbrainz")
     .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
@@ -181,11 +197,13 @@
       if (data.title) {
         cacheTrack(data);
         render(data);
-      } else {
-        render(readCachedTrack());
+      } else if (!cached) {
+        render(null);
       }
     })
-    .catch(() => render(readCachedTrack()));
+    .catch(() => {
+      if (!cached) render(null);
+    });
 </script>
 
 <style is:global>

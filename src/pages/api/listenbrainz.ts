@@ -6,6 +6,14 @@ const LISTENBRAINZ_API_URL = "https://api.listenbrainz.org/1/user";
 
 const env = (key: string) => import.meta.env[key] || process.env[key] || "";
 
+// A fresh answer takes about 2 seconds (ListenBrainz, then Spotify oEmbed).
+// The CDN keeps the last answer for a day and serves it right away, refreshing
+// in the background once it's older than s-maxage, so no visitor waits for it.
+const CACHE_CONTROL = {
+  playing: "public, s-maxage=30, stale-while-revalidate=86400",
+  idle: "public, s-maxage=60, stale-while-revalidate=86400",
+};
+
 type Listen = {
   track_metadata: {
     artist_name: string;
@@ -77,9 +85,7 @@ export const GET: APIRoute = async () => {
 
     if (!listen) {
       return new Response(JSON.stringify({ isPlaying: false }), {
-        headers: {
-          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=60",
-        },
+        headers: { "Cache-Control": CACHE_CONTROL.idle },
       });
     }
 
@@ -101,8 +107,8 @@ export const GET: APIRoute = async () => {
       {
         headers: {
           "Cache-Control": isPlaying
-            ? "public, s-maxage=60, stale-while-revalidate=30"
-            : "public, s-maxage=120, stale-while-revalidate=60",
+            ? CACHE_CONTROL.playing
+            : CACHE_CONTROL.idle,
         },
       },
     );
